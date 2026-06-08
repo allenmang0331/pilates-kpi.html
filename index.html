@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>皮拉提斯 KPI 試算工具</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#0c0c0c; --s1:#151515; --s2:#1c1c1c; --s3:#232323;
+  --bd:#272727; --bd2:#303030;
+  --g:#c8f55a; --b:#5af5c8; --o:#f5a55a; --r:#f55a5a; --p:#b07fff;
+  --tx:#e2e2e2; --mu:#6a6a6a; --mu2:#444;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--tx);font-family:'Noto Sans TC',sans-serif;font-size:13px;padding:0 0 80px;}
+
+/* ── HEADER ── */
+.topbar{position:sticky;top:0;z-index:100;background:rgba(12,12,12,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--bd);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;}
+.topbar h1{font-size:16px;font-weight:700;color:var(--g);letter-spacing:.06em;}
+.topbar span{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);letter-spacing:.1em;}
+.nav-pills{display:flex;gap:6px;}
+.npill{font-size:10px;font-family:'DM Mono',monospace;padding:5px 10px;border-radius:99px;border:1px solid var(--bd2);color:var(--mu);cursor:pointer;text-decoration:none;transition:all .15s;letter-spacing:.04em;white-space:nowrap;}
+.npill:hover{border-color:var(--g);color:var(--g);}
+
+/* ── SECTION ── */
+.section{padding:32px 24px 8px;}
+.section-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.section-num{font-family:'DM Mono',monospace;font-size:10px;color:var(--mu);width:22px;height:22px;border:1px solid var(--bd2);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.section-title{font-size:15px;font-weight:700;letter-spacing:.04em;}
+.section-desc{font-size:11px;color:var(--mu);margin-top:2px;}
+.section-line{flex:1;height:1px;background:var(--bd);}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+@media(max-width:820px){.g2,.g3{grid-template-columns:1fr;}.g4,.g5{grid-template-columns:1fr 1fr;}}
+.span2{grid-column:span 2;}
+.span3{grid-column:1/-1;}
+
+/* ── CARD ── */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:11px;padding:16px;}
+.card.accent{border-color:#c8f55a33;background:linear-gradient(135deg,#c8f55a08,var(--s1));}
+.card.danger{border-color:#f55a5a33;background:linear-gradient(135deg,#f55a5a08,var(--s1));}
+.ctitle{font-size:9px;font-family:'DM Mono',monospace;letter-spacing:.14em;color:var(--mu);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.ctitle::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0;background:var(--g);}
+.ctitle.b::before{background:var(--b);}
+.ctitle.o::before{background:var(--o);}
+.ctitle.r::before{background:var(--r);}
+.ctitle.p::before{background:var(--p);}
+.ctitle.mu::before{background:var(--mu);}
+
+/* ── INPUTS ── */
+.row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.row label{font-size:12px;color:var(--mu);flex:1;line-height:1.4;}
+.iw{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+input[type=number]{background:var(--s2);border:1px solid var(--bd2);border-radius:6px;color:var(--tx);font-family:'DM Mono',monospace;font-size:12px;padding:5px 7px;width:84px;text-align:right;outline:none;transition:border-color .2s;}
+input[type=number]:focus{border-color:var(--g);}
+input[type=number].w110{width:110px;}
+input[type=number].w70{width:70px;}
+.unit{font-size:10px;color:var(--mu);min-width:18px;font-family:'DM Mono',monospace;}
+hr.dv{border:none;border-top:1px solid var(--bd);margin:10px 0;}
+
+/* ── RESULT ROWS ── */
+.rr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.rl{font-size:11px;color:var(--mu);}
+.rv{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--g);}
+.rv.b{color:var(--b);}.rv.o{color:var(--o);}.rv.r{color:var(--r);}.rv.p{color:var(--p);}.rv.w{color:var(--tx);}
+
+/* ── KPI BOXES ── */
+.kbox{background:var(--s2);border-radius:8px;padding:10px 12px;margin-top:6px;}
+.kbig{font-family:'DM Mono',monospace;font-size:22px;font-weight:500;color:var(--g);line-height:1;}
+.kbig.b{color:var(--b);}.kbig.o{color:var(--o);}.kbig.r{color:var(--r);}
+.kbig.sm{font-size:16px;}
+.ksub{font-size:9px;color:var(--mu);margin-top:3px;letter-spacing:.04em;}
+.sbar{margin-top:6px;height:4px;background:var(--bd);border-radius:99px;overflow:hidden;}
+.sfill{height:100%;border-radius:99px;background:var(--g);transition:width .5s ease;}
+.sfill.warn{background:var(--o);}.sfill.danger{background:var(--r);}
+
+/* ── UTIL BTNS ── */
+.ubtns{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;}
+.ubtn{padding:4px 9px;font-size:10px;font-family:'DM Mono',monospace;border:1px solid var(--bd2);border-radius:5px;background:var(--s2);color:var(--mu);cursor:pointer;transition:all .15s;}
+.ubtn:hover{border-color:var(--g);color:var(--g);}
+.ubtn.on{background:var(--g);color:#0c0c0c;border-color:var(--g);font-weight:700;}
+
+/* ── MIX BARS ── */
+.mrow{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.mlbl{font-size:11px;color:var(--mu);width:44px;flex-shrink:0;}
+.mbwrap{flex:1;height:5px;background:var(--bd);border-radius:99px;overflow:hidden;}
+.mbar{height:100%;border-radius:99px;transition:width .3s;}
+.msum{font-family:'DM Mono',monospace;font-size:10px;}
+.msum.ok{color:var(--g);}.msum.err{color:var(--r);}
+
+/* ── TABLES ── */
+.tbl{width:100%;border-collapse:collapse;font-size:11px;}
+.tbl th{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.09em;color:var(--mu);padding:4px 6px;border-bottom:1px solid var(--bd);text-align:right;}
+.tbl th:first-child{text-align:left;}
+.tbl td{padding:5px 6px;border-bottom:1px solid #191919;text-align:right;vertical-align:middle;}
+.tbl td:first-child{text-align:left;color:var(--mu);}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr.hi td{color:var(--g);}
+.tbl input[type=number]{width:72px;font-size:11px;padding:3px 5px;}
+.tcell{font-family:'DM Mono',monospace;color:var(--b);}
+.badge{display:inline-block;font-size:8px;padding:1px 4px;border-radius:99px;margin-left:3px;vertical-align:middle;background:#c8f55a12;color:var(--g);border:1px solid #c8f55a28;font-family:'DM Mono',monospace;}
+
+/* ── FLOW ARROW ── */
+.arrow{text-align:center;padding:6px 0;color:var(--mu2);font-size:18px;user-select:none;}
+
+/* ── KPI FORMULA BOX ── */
+.formula{background:var(--s2);border:1px solid var(--bd2);border-radius:8px;padding:12px 14px;margin-bottom:10px;font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);line-height:1.8;}
+.formula .hi{color:var(--g);}
+.formula .hi.b{color:var(--b);}
+.formula .hi.o{color:var(--o);}
+.formula .hi.r{color:var(--r);}
+
+/* ── VERDICT ── */
+.verdict{border-radius:8px;padding:12px 14px;margin-top:10px;font-size:12px;line-height:1.7;border-left:3px solid var(--g);}
+.verdict.ok{background:#c8f55a0d;border-color:var(--g);}
+.verdict.warn{background:#f5a55a0d;border-color:var(--o);}
+.verdict.bad{background:#f55a5a0d;border-color:var(--r);}
+
+/* ── SECTION DIVIDER ── */
+.sec-div{height:1px;background:linear-gradient(90deg,transparent,var(--bd2),transparent);margin:8px 24px;}
+
+/* ── SLABEL ── */
+.slabel{font-size:9px;color:var(--mu2);letter-spacing:.08em;text-transform:uppercase;margin:8px 0 6px;border-left:2px solid var(--bd2);padding-left:6px;}
+
+/* ── SCENARIO STRIP ── */
+.scenario-strip{display:flex;gap:8px;margin-top:10px;}
+.scen{flex:1;background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:8px 10px;text-align:center;}
+.scen.cur{border-color:var(--g);background:#c8f55a0a;}
+.scen .su{font-family:'DM Mono',monospace;font-size:11px;color:var(--mu);margin-bottom:3px;}
+.scen .sv{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;}
+.scen .sr{font-family:'DM Mono',monospace;font-size:9px;margin-top:2px;}
+
+/* ── NOTE ── */
+.note{font-size:10px;color:var(--mu);margin-top:8px;line-height:1.6;padding:7px 10px;background:var(--s2);border-radius:5px;border-left:2px solid var(--g);}
+
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <h1>皮拉提斯 KPI 試算工具</h1>
+  </div>
+  <div class="nav-pills">
+    <a class="npill" href="#sec1">① 床位營收</a>
+    <a class="npill" href="#sec2">② 成本結構</a>
+    <a class="npill" href="#sec3">③ 教練KPI</a>
+    <a class="npill" href="#sec4">④ 損益總覽</a>
+    <a class="npill" href="#sec5">⑤ 課程定價</a>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 1  床位 & 營收
+══════════════════════════════════════════════════ -->
+<div class="section" id="sec1">
+  <div class="section-header">
+    <div class="section-num">1</div>
+    <div><div class="section-title" style="color:var(--g)">床位營收試算</div><div class="section-desc">設定床位數、使用率與課程配比，算出月收入上限</div></div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="g3">
+    <!-- 床位設定 -->
+    <div class="card">
+      <div class="ctitle">床位設定</div>
+      <div class="row"><label>床位數量</label><div class="iw"><input type=number id="beds" value="8" min="1" max="50" oninput="calc()"><span class="unit">張</span></div></div>
+      <div class="row"><label>每日開課時數</label><div class="iw"><input type=number id="daily-hrs" value="12" min="1" max="16" oninput="calc()"><span class="unit">時</span></div></div>
+      <div class="row"><label>每堂課時長</label><div class="iw"><input type=number id="class-len" value="1" min="0.5" max="2" step="0.5" oninput="calc()"><span class="unit">時</span></div></div>
+      <div class="row"><label>每月營業天數</label><div class="iw"><input type=number id="days" value="26" min="1" max="31" oninput="calc()"><span class="unit">天</span></div></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">每日最大堂次</span><span class="rv w" id="r-max-slots">—</span></div>
+      <div class="rr"><span class="rl">月最大堂次</span><span class="rv w" id="r-max-month-slots">—</span></div>
+    </div>
+
+    <!-- 使用率 -->
+    <div class="card">
+      <div class="ctitle b">床位使用率</div>
+      <div class="slabel">快速選擇</div>
+      <div class="ubtns" id="util-btns">
+        <div class="ubtn" onclick="setUtil(10)">10%</div>
+        <div class="ubtn" onclick="setUtil(20)">20%</div>
+        <div class="ubtn" onclick="setUtil(30)">30%</div>
+        <div class="ubtn" onclick="setUtil(40)">40%</div>
+        <div class="ubtn" onclick="setUtil(50)">50%</div>
+      </div>
+      <div class="row"><label>自訂使用率</label><div class="iw"><input type=number id="util" value="30" min="1" max="100" oninput="onUtilInput()"><span class="unit">%</span></div></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">每日有效堂次</span><span class="rv b" id="r-active-slots">—</span></div>
+      <div class="rr"><span class="rl">每日預估營收</span><span class="rv b" id="r-daily-rev">—</span></div>
+    </div>
+
+    <!-- 課程配比 -->
+    <div class="card">
+      <div class="ctitle o">課程結構配比</div>
+      <div class="mrow"><span class="mlbl">1對1</span><div class="mbwrap"><div class="mbar" id="bar-1v1" style="background:var(--g)"></div></div><div class="iw"><input type=number id="mix-1v1" value="15" min="0" max="100" class="w70" oninput="calcMix()"><span class="unit">%</span></div></div>
+      <div class="mrow"><span class="mlbl">1對2</span><div class="mbwrap"><div class="mbar" id="bar-1v2" style="background:var(--b)"></div></div><div class="iw"><input type=number id="mix-1v2" value="20" min="0" max="100" class="w70" oninput="calcMix()"><span class="unit">%</span></div></div>
+      <div class="mrow"><span class="mlbl">1對4</span><div class="mbwrap"><div class="mbar" id="bar-1v4" style="background:var(--o)"></div></div><div class="iw"><input type=number id="mix-1v4" value="0"  min="0" max="100" class="w70" oninput="calcMix()"><span class="unit">%</span></div></div>
+      <div class="mrow"><span class="mlbl">1對8</span><div class="mbwrap"><div class="mbar" id="bar-1v8" style="background:var(--p)"></div></div><div class="iw"><input type=number id="mix-1v8" value="65" min="0" max="100" class="w70" oninput="calcMix()"><span class="unit">%</span></div></div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;"><span class="msum" id="mix-sum">合計 100%</span></div>
+      <hr class="dv">
+      <div class="slabel">人均單堂價格</div>
+      <div class="row"><label>1對1</label><div class="iw"><input type=number id="price-1v1" value="1600" min="0" oninput="calc()"><span class="unit">元</span></div></div>
+      <div class="row"><label>1對2</label><div class="iw"><input type=number id="price-1v2" value="799"  min="0" oninput="calc()"><span class="unit">元</span></div></div>
+      <div class="row"><label>1對4</label><div class="iw"><input type=number id="price-1v4" value="0"    min="0" oninput="calc()"><span class="unit">元</span></div></div>
+      <div class="row" style="margin-bottom:0"><label>1對8</label><div class="iw"><input type=number id="price-1v8" value="600"  min="0" oninput="calc()"><span class="unit">元</span></div></div>
+    </div>
+  </div>
+
+  <!-- 月營收 + 情境 -->
+  <div style="margin-top:14px;" class="g2">
+    <div class="card accent">
+      <div class="ctitle">月營收預估</div>
+      <div class="rr"><span class="rl">加權平均單堂人均</span><span class="rv" id="r-avg-price">—</span></div>
+      <div class="rr"><span class="rl">月目標</span><span class="rv w"><input type=number id="m-target" value="5400000" min="0" oninput="calc()" class="w110"> 元</span></div>
+      <div class="kbox">
+        <div class="ksub">月預估營收</div>
+        <div class="kbig" id="r-monthly">$0</div>
+        <div class="ksub" id="r-rate" style="margin-top:5px;">目標達成率 —</div>
+        <div class="sbar"><div class="sfill" id="r-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ctitle mu">使用率情境對比</div>
+      <div class="scenario-strip" id="scenario-strip"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sec-div"></div>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 2  成本結構
+══════════════════════════════════════════════════ -->
+<div class="section" id="sec2">
+  <div class="section-header">
+    <div class="section-num">2</div>
+    <div><div class="section-title" style="color:var(--o)">成本結構</div><div class="section-desc">人事 + 固定開銷 + 資本攤提，算出每月總成本</div></div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="g3">
+    <!-- 人事 -->
+    <div class="card">
+      <div class="ctitle o">人事成本</div>
+      <div class="slabel">正職</div>
+      <div class="row"><label>正職人數</label><div class="iw"><input type=number id="ft-count" value="5" min="0" oninput="calcCost()"><span class="unit">人</span></div></div>
+      <div class="row"><label>月薪/人</label><div class="iw"><input type=number id="ft-salary" value="105000" min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <div class="slabel" style="margin-top:10px;">兼職</div>
+      <div class="row"><label>兼職人數</label><div class="iw"><input type=number id="pt-count" value="5" min="0" oninput="calcCost()"><span class="unit">人</span></div></div>
+      <div class="row"><label>時薪/人</label><div class="iw"><input type=number id="pt-hourly" value="1000" min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>月開課時數/人</label><div class="iw"><input type=number id="pt-hrs" value="80" min="0" oninput="calcCost()"><span class="unit">時</span></div></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">正職合計</span><span class="rv o" id="c-ft">—</span></div>
+      <div class="rr"><span class="rl">兼職合計</span><span class="rv o" id="c-pt">—</span></div>
+      <div class="rr"><span class="rl">人事小計</span><span class="rv" id="c-staff">—</span></div>
+    </div>
+
+    <!-- 固定成本 -->
+    <div class="card">
+      <div class="ctitle b">月固定成本</div>
+      <div class="row"><label>房租</label><div class="iw"><input type=number id="c-rent" value="210000" min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>水電</label><div class="iw"><input type=number id="c-util" value="30000"  min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>行銷</label><div class="iw"><input type=number id="c-mkt"  value="20000"  min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>其他雜費</label><div class="iw"><input type=number id="c-misc" value="15000" min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">固定成本小計</span><span class="rv b" id="c-fixed">—</span></div>
+    </div>
+
+    <!-- 資本攤提 -->
+    <div class="card">
+      <div class="ctitle p">資本支出攤提</div>
+      <div class="row"><label>設備費用</label><div class="iw"><input type=number id="c-equip" value="4000000" min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>裝修費用</label><div class="iw"><input type=number id="c-reno" value="7000000" min="0" oninput="calcCost()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>攤提年數</label><div class="iw"><input type=number id="c-years" value="5" min="1" max="20" oninput="calcCost()"><span class="unit">年</span></div></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">資本支出合計</span><span class="rv p" id="c-capex">—</span></div>
+      <div class="rr"><span class="rl">月均攤提</span><span class="rv p" id="c-deprec">—</span></div>
+    </div>
+  </div>
+
+  <!-- 月總成本彙總 -->
+  <div style="margin-top:14px;" class="g4">
+    <div class="kbox" style="margin-top:0"><div class="ksub">人事成本</div><div class="kbig sm o" id="s-staff">—</div></div>
+    <div class="kbox" style="margin-top:0"><div class="ksub">固定成本</div><div class="kbig sm b" id="s-fixed">—</div></div>
+    <div class="kbox" style="margin-top:0"><div class="ksub">月攤提</div><div class="kbig sm p" id="s-deprec">—</div></div>
+    <div class="kbox" style="margin-top:0;border:1px solid var(--bd2)"><div class="ksub">月總成本</div><div class="kbig sm r" id="s-total-cost">—</div></div>
+  </div>
+</div>
+
+<div class="sec-div"></div>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 3  教練KPI
+══════════════════════════════════════════════════ -->
+<div class="section" id="sec3">
+  <div class="section-header">
+    <div class="section-num">3</div>
+    <div><div class="section-title" style="color:var(--b)">教練 KPI 設計</div><div class="section-desc">底薪 + 帶課抽成 + 業績抽成，倒推達標門檻</div></div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="g2">
+    <!-- 薪資結構 -->
+    <div class="card">
+      <div class="ctitle b">薪資結構設定</div>
+      <div class="row"><label>底薪（需滿足帶課門檻才支付）</label><div class="iw"><input type=number id="base" value="50000" min="0" oninput="calcCoach()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>底薪對應最低帶課堂數</label><div class="iw"><input type=number id="min-sess" value="80" min="0" oninput="calcCoach()"><span class="unit">堂</span></div></div>
+      <hr class="dv">
+      <div class="slabel">帶課抽成（超出門檻後）</div>
+      <div class="row"><label>帶課平均單價（人均）</label><div class="iw"><input type=number id="sess-price" value="1800" min="0" oninput="calcCoach()" class="w110"><span class="unit">元</span></div></div>
+      <div class="row"><label>帶課抽成比例</label><div class="iw"><input type=number id="sess-rate" value="15" min="0" max="100" oninput="calcCoach()"><span class="unit">%</span></div></div>
+      <hr class="dv">
+      <div class="slabel">業績抽成（銷售新課）</div>
+      <div class="row"><label>業績抽成比例</label><div class="iw"><input type=number id="sales-rate" value="8" min="0" max="100" oninput="calcCoach()"><span class="unit">%</span></div></div>
+      <div class="row"><label>月業績目標</label><div class="iw"><input type=number id="sales-tgt" value="200000" min="0" oninput="calcCoach()" class="w110"><span class="unit">元</span></div></div>
+    </div>
+
+    <!-- 當月輸入 + 結果 -->
+    <div class="card">
+      <div class="ctitle">當月實績輸入</div>
+      <div class="row"><label>實際帶課堂數</label><div class="iw"><input type=number id="act-sess" value="100" min="0" oninput="calcCoach()"><span class="unit">堂</span></div></div>
+      <div class="row"><label>當月銷售業績</label><div class="iw"><input type=number id="sales-amt" value="150000" min="0" oninput="calcCoach()" class="w110"><span class="unit">元</span></div></div>
+      <hr class="dv">
+      <div class="formula" id="coach-formula">
+        薪資 = 底薪 <span class="hi">$50,000</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ 帶課獎金（超出 <span class="hi.b">80</span> 堂 × 單價 × 15%）<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ 業績獎金（業績 × 8%）
+      </div>
+      <div class="g4" style="margin-top:8px;">
+        <div class="kbox" style="margin-top:0"><div class="ksub">底薪</div><div class="kbig sm" id="r-base">—</div></div>
+        <div class="kbox" style="margin-top:0"><div class="ksub">帶課獎金</div><div class="kbig sm b" id="r-sess">—</div></div>
+        <div class="kbox" style="margin-top:0"><div class="ksub">業績獎金</div><div class="kbig sm o" id="r-sales-bonus">—</div></div>
+        <div class="kbox" style="margin-top:0;border:1px solid var(--bd2)"><div class="ksub">月薪合計</div><div class="kbig sm" id="r-total">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 倒推 KPI 門檻 -->
+  <div style="margin-top:14px;">
+    <div class="card accent">
+      <div class="ctitle b">KPI 門檻倒推 ── 教練需達到多少才不讓公司虧損？</div>
+      <div class="g3">
+        <div>
+          <div class="rr"><span class="rl">底薪門檻帶課數</span><span class="rv w" id="r-min-sess">—</span></div>
+          <div class="rr"><span class="rl">超出門檻帶課數</span><span class="rv b" id="r-extra">—</span></div>
+          <div class="rr"><span class="rl">業績達成率</span><span class="rv" id="r-sales-rate">—</span></div>
+          <div class="rr"><span class="rl">業績缺口</span><span class="rv r" id="r-sales-gap">—</span></div>
+        </div>
+        <div>
+          <div class="slabel">損益平衡（教練維度）</div>
+          <div class="rr"><span class="rl">每教練分攤月成本</span><span class="rv o" id="r-cost-per-coach">—</span></div>
+          <div class="rr"><span class="rl">需帶課堂數（含底薪覆蓋）</span><span class="rv" id="r-be-sess">—</span></div>
+          <div class="rr"><span class="rl">需達業績（含底薪覆蓋）</span><span class="rv" id="r-be-sales">—</span></div>
+        </div>
+        <div>
+          <div class="slabel">教練產能 vs 成本</div>
+          <div class="rr"><span class="rl">教練總薪資支出</span><span class="rv r" id="r-total-salary">—</span></div>
+          <div class="rr"><span class="rl">教練總帶課收入貢獻</span><span class="rv" id="r-total-sess-rev">—</span></div>
+          <div class="rr"><span class="rl">帶課收入覆蓋率</span><span class="rv" id="r-coverage">—</span></div>
+        </div>
+      </div>
+      <div class="verdict" id="coach-verdict"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sec-div"></div>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 4  損益總覽
+══════════════════════════════════════════════════ -->
+<div class="section" id="sec4">
+  <div class="section-header">
+    <div class="section-num">4</div>
+    <div><div class="section-title" style="color:var(--r)">損益總覽</div><div class="section-desc">整合營收 × 成本 × 教練薪資，看清楚每月損益</div></div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="g2">
+    <!-- 損益明細 -->
+    <div class="card">
+      <div class="ctitle r">月損益明細</div>
+      <div class="rr"><span class="rl">月預估營收</span><span class="rv" id="pl-rev">—</span></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">人事成本</span><span class="rv o" id="pl-staff">—</span></div>
+      <div class="rr"><span class="rl">月固定成本</span><span class="rv b" id="pl-fixed">—</span></div>
+      <div class="rr"><span class="rl">月攤提</span><span class="rv p" id="pl-deprec">—</span></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">月總成本</span><span class="rv r" id="pl-cost">—</span></div>
+      <div class="rr" style="margin-top:4px;"><span class="rl" style="font-size:13px;color:var(--tx);">月損益</span><span class="rv" style="font-size:18px;" id="pl-profit">—</span></div>
+      <div class="sbar" style="margin-top:8px;"><div class="sfill" id="pl-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- 關鍵指標 -->
+    <div class="card">
+      <div class="ctitle mu">關鍵指標</div>
+      <div class="kbox" style="margin-bottom:8px;">
+        <div class="ksub">損益平衡使用率</div>
+        <div class="kbig" id="pl-be-util">—</div>
+        <div class="ksub" id="pl-be-note" style="margin-top:3px;">—</div>
+      </div>
+      <div class="rr"><span class="rl">每日最低目標</span><div class="iw"><input type=number id="d-target" value="40000" min="0" oninput="calc()" class="w110"><span class="unit">元</span></div></div>
+      <div class="rr"><span class="rl">每日達標狀態</span><span class="rv" id="r-dstatus">—</span></div>
+      <div class="rr"><span class="rl">每日實際營收</span><span class="rv b" id="r-daily-rev2">—</span></div>
+      <hr class="dv">
+      <div class="verdict" id="pl-verdict"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sec-div"></div>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION 5  課程定價
+══════════════════════════════════════════════════ -->
+<div class="section" id="sec5">
+  <div class="section-header">
+    <div class="section-num">5</div>
+    <div><div class="section-title" style="color:var(--mu)">課程定價參考</div><div class="section-desc">所有售價皆可調整，總價自動計算</div></div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="g3">
+    <!-- 體驗課 -->
+    <div class="card">
+      <div class="ctitle">體驗課</div>
+      <table class="tbl">
+        <thead><tr><th>項目</th><th>時間</th><th>售價</th></tr></thead>
+        <tbody>
+          <tr><td>私教體驗</td><td>60分鐘</td><td><input type=number id="exp-pt" value="899" min="0"></td></tr>
+          <tr><td>團課體驗</td><td>45分鐘</td><td><input type=number id="exp-group" value="499" min="0"></td></tr>
+        </tbody>
+      </table>
+      <p class="note">私教體驗含身體評估 + InBody</p>
+    </div>
+
+    <!-- 團課 -->
+    <div class="card">
+      <div class="ctitle b">團課（8人班）</div>
+      <table class="tbl">
+        <thead><tr><th>堂數</th><th>單價/堂</th><th>總價</th></tr></thead>
+        <tbody>
+          <tr><td>單堂</td><td><input type=number class="gp" data-qty="1"  value="1000" min="0" oninput="syncT('gp','gt')"></td><td class="tcell" id="gt-0">$1,000</td></tr>
+          <tr><td>12堂</td><td><input type=number class="gp" data-qty="12" value="800"  min="0" oninput="syncT('gp','gt')"></td><td class="tcell" id="gt-1">$9,600</td></tr>
+          <tr class="hi"><td>24堂 <span class="badge">主推</span></td><td><input type=number class="gp" data-qty="24" value="750" min="0" oninput="syncT('gp','gt')"></td><td class="tcell" id="gt-2">$18,000</td></tr>
+          <tr><td>36堂</td><td><input type=number class="gp" data-qty="36" value="650"  min="0" oninput="syncT('gp','gt')"></td><td class="tcell" id="gt-3">$23,400</td></tr>
+        </tbody>
+      </table>
+      <p class="note">固定課表，45分鐘/堂</p>
+    </div>
+
+    <!-- 私教課 -->
+    <div class="card">
+      <div class="ctitle o">私教課（包廂）</div>
+      <table class="tbl">
+        <thead><tr><th>堂數</th><th>單價/堂</th><th>總價</th></tr></thead>
+        <tbody>
+          <tr><td>單堂</td><td><input type=number class="pp" data-qty="1"  value="2800" min="0" oninput="syncT('pp','pt')"></td><td class="tcell" id="pt-0">$2,800</td></tr>
+          <tr><td>6堂</td> <td><input type=number class="pp" data-qty="6"  value="2200" min="0" oninput="syncT('pp','pt')"></td><td class="tcell" id="pt-1">$13,200</td></tr>
+          <tr><td>12堂</td><td><input type=number class="pp" data-qty="12" value="1900" min="0" oninput="syncT('pp','pt')"></td><td class="tcell" id="pt-2">$22,800</td></tr>
+          <tr class="hi"><td>24堂 <span class="badge">主推</span></td><td><input type=number class="pp" data-qty="24" value="1800" min="0" oninput="syncT('pp','pt')"></td><td class="tcell" id="pt-3">$43,200</td></tr>
+          <tr><td>36堂</td><td><input type=number class="pp" data-qty="36" value="1600" min="0" oninput="syncT('pp','pt')"></td><td class="tcell" id="pt-4">$57,600</td></tr>
+        </tbody>
+      </table>
+      <p class="note">樓上包廂，含身體評估 + InBody</p>
+    </div>
+  </div>
+
+  <!-- 預售 package -->
+  <div style="margin-top:14px;" class="g2">
+    <div class="card">
+      <div class="ctitle r">預售 Package 試算</div>
+      <div class="slabel">私教課</div>
+      <div class="row"><label>堂數</label><div class="iw"><input type=number id="ps-pt-qty" value="24" min="1" oninput="calcPresale()"><span class="unit">堂</span></div></div>
+      <div class="row"><label>單價/堂</label><div class="iw"><input type=number id="ps-pt-price" value="1800" min="0" oninput="calcPresale()" class="w110"><span class="unit">元</span></div></div>
+      <div class="slabel" style="margin-top:10px;">團課</div>
+      <div class="row"><label>堂數</label><div class="iw"><input type=number id="ps-g-qty" value="24" min="1" oninput="calcPresale()"><span class="unit">堂</span></div></div>
+      <div class="row"><label>單價/堂</label><div class="iw"><input type=number id="ps-g-price" value="750" min="0" oninput="calcPresale()" class="w110"><span class="unit">元</span></div></div>
+      <hr class="dv">
+      <div class="rr"><span class="rl">私教小計</span><span class="rv o" id="ps-pt-sub">$0</span></div>
+      <div class="rr"><span class="rl">團課小計</span><span class="rv b" id="ps-g-sub">$0</span></div>
+      <div class="kbox"><div class="ksub">Package 總額</div><div class="kbig" id="ps-total">$0</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCRIPT ═══ -->
+<script>
+const v   = id => +(document.getElementById(id)?.value) || 0;
+const fmt = n  => '$' + Math.round(n).toLocaleString('zh-TW');
+const pct = n  => n.toFixed(1) + '%';
+const set = (id, txt) => { const e = document.getElementById(id); if(e) e.textContent = txt; };
+
+/* ── 使用率按鈕 ── */
+function setUtil(val) {
+  document.getElementById('util').value = val;
+  document.querySelectorAll('#util-btns .ubtn').forEach((b,i)=> b.classList.toggle('on', [10,20,30,40,50][i]===val));
+  calc();
+}
+function onUtilInput() {
+  document.querySelectorAll('#util-btns .ubtn').forEach(b => b.classList.remove('on'));
+  calc();
+}
+
+/* ── 配比 ── */
+function calcMix() {
+  const keys = ['1v1','1v2','1v4','1v8'];
+  const colors = ['var(--g)','var(--b)','var(--o)','var(--p)'];
+  const sum = keys.reduce((a,k)=>a+v('mix-'+k),0);
+  const el = document.getElementById('mix-sum');
+  el.textContent = '合計 '+sum+'%';
+  el.className = 'msum'+(sum===100?' ok':' err');
+  keys.forEach((k,i)=>{
+    const w = sum>0 ? (v('mix-'+k)/sum*100) : 0;
+    document.getElementById('bar-'+k).style.width = w+'%';
+    document.getElementById('bar-'+k).style.background = colors[i];
+  });
+  calc();
+}
+
+/* ── 核心營收計算 ── */
+function calcRevenue(utilPct) {
+  const beds=v('beds'), hrs=v('daily-hrs'), len=v('class-len')||1;
+  const slotsPerDay = beds * (hrs/len);
+  const activeSlots = slotsPerDay * (utilPct/100);
+
+  const mix1=v('mix-1v1')/100, mix2=v('mix-1v2')/100, mix4=v('mix-1v4')/100, mix8=v('mix-1v8')/100;
+  const rev1=v('price-1v1')*1, rev2=v('price-1v2')*2, rev4=v('price-1v4')*4, rev8=v('price-1v8')*8;
+  const sumMix = mix1+mix2+mix4+mix8;
+  const avgRev = sumMix>0 ? (mix1*rev1+mix2*rev2+mix4*rev4+mix8*rev8)/sumMix : 0;
+
+  return { slotsPerDay, activeSlots, avgRev, dailyRev: activeSlots*avgRev };
+}
+
+/* ── 主計算 ── */
+function calc() {
+  const utilPct = v('util');
+  const days = v('days')||26;
+  const mTarget = v('m-target')||5400000;
+  const dTarget = v('d-target')||40000;
+
+  const { slotsPerDay, activeSlots, avgRev, dailyRev } = calcRevenue(utilPct);
+  const monthly = dailyRev * days;
+
+  set('r-max-slots', slotsPerDay.toFixed(1)+' 堂');
+  set('r-max-month-slots', (slotsPerDay*days).toFixed(0)+' 堂');
+  set('r-active-slots', activeSlots.toFixed(1)+' 堂');
+  set('r-avg-price', fmt(avgRev));
+  set('r-daily-rev', fmt(dailyRev));
+  set('r-daily-rev2', fmt(dailyRev));
+  set('r-monthly', fmt(monthly));
+
+  const rate = mTarget>0 ? Math.min(monthly/mTarget*100,100) : 0;
+  set('r-rate','目標達成率 '+pct(rate));
+  const bar = document.getElementById('r-bar');
+  bar.style.width = rate+'%';
+  bar.className = 'sfill'+(rate>=90?'':rate>=60?' warn':' danger');
+
+  // 情境條
+  const strip = document.getElementById('scenario-strip');
+  strip.innerHTML = [10,20,30,40,50].map(u=>{
+    const {dailyRev:dr}=calcRevenue(u);
+    const m=dr*days, r=mTarget>0?m/mTarget*100:0;
+    const col=r>=100?'var(--g)':r>=60?'var(--o)':'var(--r)';
+    const isCur = Math.abs(u-utilPct)<0.5;
+    return `<div class="scen${isCur?' cur':''}">
+      <div class="su">${u}%</div>
+      <div class="sv" style="color:${col}">${fmt(m)}</div>
+      <div class="sr" style="color:${col}">${pct(r)}</div>
+    </div>`;
+  }).join('');
+
+  // 每日
+  const dEl=document.getElementById('r-dstatus');
+  dEl.textContent = dailyRev>=dTarget?'達標 ✓':'缺 '+fmt(dTarget-dailyRev);
+  dEl.className = 'rv'+(dailyRev>=dTarget?'':' r');
+
+  // 同步損益
+  set('pl-rev', fmt(monthly));
+  calcCostFull(monthly);
+  calcCoach();
+}
+
+/* ── 成本 ── */
+function calcCost() { calc(); }
+
+function calcCostFull(monthly) {
+  const ftTotal  = v('ft-count')*v('ft-salary');
+  const ptTotal  = v('pt-count')*v('pt-hourly')*v('pt-hrs');
+  const staffTotal = ftTotal+ptTotal;
+  const fixedTotal = v('c-rent')+v('c-util')+v('c-mkt')+v('c-misc');
+  const capex = v('c-equip')+v('c-reno');
+  const deprec = capex/((v('c-years')||5)*12);
+  const totalCost = staffTotal+fixedTotal+deprec;
+  const profit = monthly-totalCost;
+
+  set('c-ft', fmt(ftTotal));
+  set('c-pt', fmt(ptTotal));
+  set('c-staff', fmt(staffTotal));
+  set('c-fixed', fmt(fixedTotal));
+  set('c-capex', fmt(capex));
+  set('c-deprec', fmt(deprec));
+
+  set('s-staff', fmt(staffTotal));
+  set('s-fixed', fmt(fixedTotal));
+  set('s-deprec', fmt(deprec));
+  set('s-total-cost', fmt(totalCost));
+
+  set('pl-staff', fmt(staffTotal));
+  set('pl-fixed', fmt(fixedTotal));
+  set('pl-deprec', fmt(deprec));
+  set('pl-cost', fmt(totalCost));
+
+  const pEl=document.getElementById('pl-profit');
+  pEl.textContent = (profit>=0?'+':'')+fmt(profit);
+  pEl.className = 'rv'+(profit>=0?'':' r');
+  const plBar=document.getElementById('pl-bar');
+  const profitRate = totalCost>0?Math.min(monthly/totalCost*100,150):0;
+  plBar.style.width=Math.min(profitRate/150*100,100)+'%';
+  plBar.className='sfill'+(profit>=0?profit>totalCost*0.1?'':' warn':' danger');
+
+  // 損益平衡使用率
+  const days=v('days')||26;
+  const {dailyRev:maxD}=calcRevenue(100);
+  const maxM=maxD*days;
+  const beUtil=maxM>0?totalCost/maxM*100:0;
+  const beEl=document.getElementById('pl-be-util');
+  beEl.textContent=pct(beUtil);
+  beEl.className='kbig'+(beUtil<=40?'':beUtil<=70?' o':' r');
+  set('pl-be-note',`月成本 ${fmt(totalCost)} ÷ 最大月收 ${fmt(maxM)}`);
+
+  // 損益裁定
+  const vEl=document.getElementById('pl-verdict');
+  if(profit>=0){
+    vEl.className='verdict ok';
+    vEl.innerHTML=`✅ 當前使用率 <b>${v('util')}%</b> 下月損益為正，每月盈餘 <b>${fmt(profit)}</b>。`;
+  } else {
+    vEl.className='verdict bad';
+    vEl.innerHTML=`⚠️ 當前使用率 <b>${v('util')}%</b> 下每月虧損 <b>${fmt(-profit)}</b>，需提升使用率至 <b>${pct(beUtil)}</b> 以上才能損益平衡。`;
+  }
+
+  return {staffTotal, fixedTotal, deprec, totalCost, profit};
+}
+
+/* ── 教練KPI ── */
+function calcCoach() {
+  const base=v('base'), minS=v('min-sess'), sRate=v('sess-rate'), slRate=v('sales-rate');
+  const actS=v('act-sess'), sPrice=v('sess-price'), salesAmt=v('sales-amt'), salesTgt=v('sales-tgt');
+
+  const extra = Math.max(0, actS-minS);
+  const sessBonus  = extra * sPrice * (sRate/100);
+  const salesBonus = salesAmt * (slRate/100);
+  const total = base + sessBonus + salesBonus;
+
+  set('r-base', fmt(base));
+  set('r-sess', fmt(sessBonus));
+  set('r-sales-bonus', fmt(salesBonus));
+  set('r-total', fmt(total));
+  set('r-min-sess', minS+' 堂');
+  set('r-extra', extra+' 堂');
+
+  // 更新公式說明
+  const fEl=document.getElementById('coach-formula');
+  fEl.innerHTML=`薪資 = 底薪 <span class="hi">${fmt(base)}</span>（需帶滿 <span class="hi">${minS}</span> 堂）<br>`
+    +`&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ 帶課獎金（超出 <span class="hi">${extra}</span> 堂 × <span class="hi">${fmt(sPrice)}</span> × <span class="hi">${sRate}%</span> = <span class="hi">${fmt(sessBonus)}</span>）<br>`
+    +`&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ 業績獎金（<span class="hi">${fmt(salesAmt)}</span> × <span class="hi">${slRate}%</span> = <span class="hi">${fmt(salesBonus)}</span>）`;
+
+  const ar = salesTgt>0?(salesAmt/salesTgt*100):null;
+  const rEl=document.getElementById('r-sales-rate');
+  rEl.textContent = ar!=null?pct(ar):'—';
+  rEl.className = 'rv'+(ar==null?'':ar>=100?'':ar>=70?' o':' r');
+
+  const salesGap = salesTgt - salesAmt;
+  const sgEl=document.getElementById('r-sales-gap');
+  sgEl.textContent = salesGap>0?fmt(salesGap):'達標 ✓';
+  sgEl.className='rv'+(salesGap>0?' r':'');
+
+  // ── 損益平衡倒推（教練維度）──
+  const ftTotal=v('ft-count')*v('ft-salary');
+  const ptTotal=v('pt-count')*v('pt-hourly')*v('pt-hrs');
+  const fixedTotal=v('c-rent')+v('c-util')+v('c-mkt')+v('c-misc');
+  const capex=v('c-equip')+v('c-reno');
+  const deprec=capex/((v('c-years')||5)*12);
+  const totalCost=ftTotal+ptTotal+fixedTotal+deprec;
+  const totalCoaches=(v('ft-count')||1)+(v('pt-count')||0);
+  const costPerCoach=totalCost/(totalCoaches||1);
+
+  set('r-cost-per-coach', fmt(costPerCoach));
+
+  // 【帶課損益平衡】
+  // 純靠帶課抽成覆蓋每教練分攤成本：
+  // 底薪(固定支出) + 超出堂數 × 單價 × 抽成率 = costPerCoach
+  // → 超出堂數 = (costPerCoach - base) / (單價 × 抽成率)
+  // → 總堂數 = minS + 超出堂數
+  const perSessEarn = sPrice*(sRate/100);
+  const beExtraRaw = perSessEarn>0 ? (costPerCoach-base)/perSessEarn : Infinity;
+  const beSess = isFinite(beExtraRaw) ? minS + Math.max(0, Math.ceil(beExtraRaw)) : Infinity;
+  set('r-be-sess', isFinite(beSess)?(beSess+' 堂'):'需重新設定抽成');
+
+  // 【業績損益平衡】
+  // 假設帶課已達 beSess 堂（已覆蓋帶課部分），業績抽成需額外覆蓋的成本缺口：
+  // 帶課已貢獻薪資 = base + max(0, beExtraRaw) × perSessEarn
+  // 業績需補足金額（若帶課已超覆蓋則為0）= max(0, costPerCoach - 帶課薪資)
+  // 需達業績 = 需補足金額 / (業績抽成率%)
+  // 注意：這裡算的是「達到損益平衡所需的最低業績金額」，不是「目前業績目標」
+  const sessWage = base + Math.max(0, beExtraRaw) * perSessEarn;
+  const shortfall = Math.max(0, costPerCoach - sessWage);
+  const beSales = slRate>0 ? Math.ceil(shortfall/(slRate/100)) : (shortfall>0 ? Infinity : 0);
+  set('r-be-sales', isFinite(beSales) ? fmt(beSales) : '需重新設定抽成');
+
+  // 教練產能
+  const totalSalary = total * totalCoaches;
+  set('r-total-salary', fmt(totalSalary));
+
+  const days=v('days')||26;
+  const {activeSlots}=calcRevenue(v('util'));
+  const sessRevTotal = activeSlots * days * (sPrice||1800);
+  set('r-total-sess-rev', fmt(sessRevTotal));
+  const coverage = totalSalary>0?(sessRevTotal/totalSalary*100):0;
+  const covEl=document.getElementById('r-coverage');
+  covEl.textContent=pct(coverage);
+  covEl.className='rv'+(coverage>=100?'':coverage>=70?' o':' r');
+
+  // 教練KPI裁定
+  const vEl=document.getElementById('coach-verdict');
+  const coachOk = actS>=minS;
+  const salesOk = ar!=null&&ar>=100;
+
+  // 當月教練薪資 vs 每教練分攤成本
+  const coachProfit = total - costPerCoach;
+  const coachProfitStr = (coachProfit>=0?'盈餘':'虧損') + ' ' + fmt(Math.abs(coachProfit));
+
+  // 公司角度：教練帶來的收入 vs 教練的薪資成本
+  // 帶課收入貢獻 = 有效堂次 × 單價（教練產生的直接收入）
+  // 業績收入貢獻 = 當月業績（教練賣出的課程金額，是公司的預收款）
+  // 教練薪資成本 = total（公司要付出去的錢）
+  // 公司損益（教練維度）= 帶課收入 + 業績 - 教練薪資 - 每教練分攤固定成本
+  const days2=v('days')||26;
+  const {activeSlots:aSlots}=calcRevenue(v('util'));
+  // 每教練每月帶課堂數產生的收入（以實際帶課堂數 × 單價計算）
+  const sessRevPerCoach = actS * sPrice;
+  // 公司收到的業績款（預收，非抽成）
+  const salesRevPerCoach = salesAmt;
+  // 公司角度損益 = 帶課收入 + 業績收款 - 薪資 - 固定成本分攤
+  const companyProfitPerCoach = sessRevPerCoach + salesRevPerCoach - total - costPerCoach;
+  const cpStr = companyProfitPerCoach >= 0
+    ? `公司每教練 <b style="color:var(--g)">盈餘 ${fmt(companyProfitPerCoach)}</b>`
+    : `公司每教練 <b style="color:var(--r)">虧損 ${fmt(-companyProfitPerCoach)}</b>`;
+
+  // 損益平衡時，教練需帶多少堂課（純帶課視角，不含業績）
+  // sessRevPerCoach - total - costPerCoach = 0
+  // actS × sPrice - (base + extra×perSessEarn + salesBonus) - costPerCoach = 0
+  // 太複雜，改用直觀說法：帶課收入需 ≥ 薪資 + 固定分攤
+  // actS × sPrice ≥ total + costPerCoach → actS ≥ (total + costPerCoach) / sPrice
+  const beSessionsForCompany = sPrice > 0 ? Math.ceil((total + costPerCoach) / sPrice) : Infinity;
+
+  if(coachOk && salesOk){
+    vEl.className='verdict ok';
+    vEl.innerHTML=
+      `✅ <b>帶課與業績均達標</b><br>`
+      +`帶課 <b>${actS} 堂</b>（門檻 ${minS} 堂，超出 ${extra} 堂）、業績達成率 <b>${pct(ar)}</b><br>`
+      +`教練月薪 <b>${fmt(total)}</b>（底薪 ${fmt(base)} + 帶課獎金 ${fmt(sessBonus)} + 業績獎金 ${fmt(salesBonus)}）<br>`
+      +`帶課直接收入 <b>${fmt(sessRevPerCoach)}</b> + 業績收款 <b>${fmt(salesAmt)}</b> = 合計貢獻 <b>${fmt(sessRevPerCoach+salesAmt)}</b>，${cpStr}`;
+  } else if(coachOk && !salesOk){
+    vEl.className='verdict warn';
+    vEl.innerHTML=
+      `⚡ <b>帶課達標，業績未達標</b><br>`
+      +`帶課 <b>${actS} 堂</b> ✓（門檻 ${minS} 堂）　業績 <b>${fmt(salesAmt)}</b> ✗（目標 ${fmt(salesTgt)}，缺 ${fmt(salesGap)}）<br>`
+      +`教練月薪 <b>${fmt(total)}</b>（底薪 ${fmt(base)} + 帶課獎金 ${fmt(sessBonus)} + 業績獎金 ${fmt(salesBonus)}）<br>`
+      +`帶課直接收入 <b>${fmt(sessRevPerCoach)}</b> + 業績收款 <b>${fmt(salesAmt)}</b> = 合計貢獻 <b>${fmt(sessRevPerCoach+salesAmt)}</b>，${cpStr}<br>`
+      +`→ 若業績補到目標 ${fmt(salesTgt)}，公司每教練損益改善 <b>${fmt(salesGap)}</b>`;
+  } else if(!coachOk && salesOk){
+    vEl.className='verdict warn';
+    vEl.innerHTML=
+      `⚡ <b>業績達標，帶課未達門檻</b><br>`
+      +`帶課 <b>${actS} 堂</b> ✗（門檻 ${minS} 堂，差 ${minS-actS} 堂）　業績 <b>${fmt(salesAmt)}</b> ✓<br>`
+      +`⚠️ 底薪發放條件未滿足，本月薪資僅計帶課獎金 + 業績獎金 = <b>${fmt(sessBonus+salesBonus)}</b><br>`
+      +`帶課直接收入 <b>${fmt(sessRevPerCoach)}</b> + 業績收款 <b>${fmt(salesAmt)}</b>，${cpStr}`;
+  } else {
+    vEl.className='verdict bad';
+    vEl.innerHTML=
+      `⚠️ <b>帶課與業績均未達標</b><br>`
+      +`帶課 <b>${actS} 堂</b> ✗（門檻 ${minS} 堂，差 ${Math.max(0,minS-actS)} 堂）　業績 <b>${fmt(salesAmt)}</b> ✗（缺 ${salesGap>0?fmt(salesGap):'—'}）<br>`
+      +`教練月薪 <b>${fmt(total)}</b>，帶課直接收入 <b>${fmt(sessRevPerCoach)}</b> + 業績收款 <b>${fmt(salesAmt)}</b>，${cpStr}<br>`
+      +`→ 損益平衡：帶課需達 <b>${isFinite(beSess)?beSess+'堂':'—'}</b> 或業績需達 <b>${isFinite(beSales)&&beSales>0?fmt(beSales):'—'}</b>（擇一計算）`;
+  }
+}
+
+/* ── 定價表 ── */
+function syncT(cls, prefix) {
+  document.querySelectorAll('.'+cls).forEach((inp,i)=>{
+    document.getElementById(prefix+'-'+i).textContent = fmt((+inp.dataset.qty)*(+inp.value||0));
+  });
+}
+
+/* ── 預售 ── */
+function calcPresale() {
+  const ptSub=v('ps-pt-qty')*v('ps-pt-price');
+  const gSub=v('ps-g-qty')*v('ps-g-price');
+  set('ps-pt-sub',fmt(ptSub));
+  set('ps-g-sub',fmt(gSub));
+  set('ps-total',fmt(ptSub+gSub));
+}
+
+// init
+setUtil(30);
+calcMix();
+calcPresale();
+syncT('gp','gt');
+syncT('pp','pt');
+</script>
+</body>
+</html>
